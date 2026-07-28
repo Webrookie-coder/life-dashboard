@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="apple-touch-icon" href="Image.jpg">
-  <link rel="icon" type="image/jpg" href="Image.jpg">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fff8fb" />
@@ -458,6 +456,25 @@
       margin-top:8px;
     }
 
+
+    .calendar-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+    .calendar-title{font-weight:900;font-size:1.05rem;text-align:center;flex:1}
+    .calendar-nav{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;font-weight:900;color:var(--muted)}
+    .calendar-cell{cursor:pointer;flex-direction:column;gap:2px;min-height:42px}
+    .calendar-cell.selected{outline:3px solid rgba(255,120,152,.45)}
+    .calendar-dot{width:5px;height:5px;border-radius:50%;background:#d85d7b}
+    .day-panel{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+    .day-panel-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .day-panel-title{font-weight:900}
+    .day-log-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+    .day-log{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+    .backdate-form{background:var(--pink-soft);border:1px solid #ffd7e1;border-radius:18px;padding:14px}
+    .backdate-form h3{margin:0 0 10px;font-size:1rem}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .form-grid .full{grid-column:1/-1}
+    .form-grid select,.form-grid input,.form-grid textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:11px;font:inherit;box-sizing:border-box}
+    .form-grid textarea{min-height:78px;resize:vertical}
+    .small-help{color:var(--muted);font-size:.82rem;margin:7px 0 0}
     .hidden{display:none}
 
     @media (min-width:650px){
@@ -488,7 +505,7 @@
         <h2 class="section-title">👟 Movement</h2>
         <p class="section-subtitle">Choose an activity, add minutes if you like, then log it.</p>
         <div class="grid movement">
-          <button class="choice activity" data-label="Walk" data-emoji="🚶"><span class="emoji">🚶</span>Walk</button>
+          <button class="choice activity" data-label="Stretching" data-emoji="🙆"><span class="emoji">🙆</span>Stretching</button>
           <button class="choice activity" data-label="Bouldering" data-emoji="🧗"><span class="emoji">🧗</span>Bouldering</button>
           <button class="choice activity" data-label="Yoga" data-emoji="🧘"><span class="emoji">🧘</span>Yoga</button>
           <button class="choice activity" data-label="Pilates" data-emoji="🤸"><span class="emoji">🤸</span>Pilates</button>
@@ -583,12 +600,46 @@
       </div>
 
       <div class="card">
-        <h2 class="section-title">🗓️ Last 30 days</h2>
-        <p class="section-subtitle">Days with at least one saved entry are highlighted.</p>
+        <div class="calendar-header">
+          <button id="prevMonth" class="calendar-nav" aria-label="Previous month">‹</button>
+          <div id="calendarTitle" class="calendar-title"></div>
+          <button id="nextMonth" class="calendar-nav" aria-label="Next month">›</button>
+        </div>
+        <p class="section-subtitle">Tap a day to see its entries or add something you forgot.</p>
         <div class="calendar-weekdays">
           <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
         </div>
         <div id="activityCalendar" class="calendar-grid"></div>
+
+        <div class="day-panel">
+          <div class="day-panel-header">
+            <div id="selectedDayTitle" class="day-panel-title"></div>
+          </div>
+          <div id="selectedDayLogs" class="day-log-list"></div>
+
+          <div class="backdate-form">
+            <h3>＋ Add a log for this day</h3>
+            <div class="form-grid">
+              <select id="pastLogType" class="full">
+                <optgroup label="Movement">
+                  <option>Stretching</option><option>Bouldering</option><option>Yoga</option><option>Pilates</option><option>Other movement</option><option>Rest day</option>
+                </optgroup>
+                <optgroup label="Food">
+                  <option>Ate breakfast</option><option>Cooked</option><option>Had a sweet snack</option><option>Had a savory snack</option><option>Drank alcohol</option>
+                </optgroup>
+                <optgroup label="Skin">
+                  <option>No active pimples</option><option>Active pimple(s)</option><option>Retinol day</option><option>Not a retinol day</option>
+                </optgroup>
+                <option>Note</option>
+              </select>
+              <input id="pastLogTime" type="time" value="12:00" />
+              <input id="pastLogMinutes" type="number" min="1" inputmode="numeric" placeholder="Minutes (optional)" />
+              <textarea id="pastLogNote" class="full" placeholder="Optional note or detail"></textarea>
+              <button id="addPastLog" class="primary full">Add to selected day</button>
+            </div>
+            <p class="small-help">The entry will use the selected date and time.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -764,8 +815,12 @@
 
 
   let insightDays = 30;
+  let calendarCursor = new Date();
+  calendarCursor.setDate(1);
+  let selectedCalendarDate = new Date();
+  selectedCalendarDate.setHours(0,0,0,0);
 
-  const MOVEMENT_LABELS = ["Walk","Bouldering","Yoga","Pilates","Other movement","Rest day"];
+  const MOVEMENT_LABELS = ["Stretching","Bouldering","Yoga","Pilates","Other movement","Rest day"];
   const FOOD_LABELS = ["Ate breakfast","Cooked","Had a sweet snack","Had a savory snack","Drank alcohol"];
   const SKIN_LABELS = ["No active pimples","Active pimple(s)","Retinol day","Not a retinol day"];
 
@@ -814,39 +869,71 @@
     `).join("");
   }
 
+  function localDateKey(date){
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  }
+
+  function sameLocalDay(iso, date){
+    return localDateKey(new Date(iso)) === localDateKey(date);
+  }
+
+  function emojiForLabel(label){
+    return ({
+      "Stretching":"🙆","Bouldering":"🧗","Yoga":"🧘","Pilates":"🤸","Other movement":"⭐","Rest day":"🛏️",
+      "Ate breakfast":"☀️","Cooked":"🍳","Had a sweet snack":"🧁","Had a savory snack":"🥨","Drank alcohol":"🍷",
+      "No active pimples":"😊","Active pimple(s)":"😣","Retinol day":"🌙","Not a retinol day":"☀️","Note":"📝"
+    })[label] || "✨";
+  }
+
+  function renderSelectedDay(){
+    $("#selectedDayTitle").textContent = selectedCalendarDate.toLocaleDateString([], {weekday:"long", year:"numeric", month:"long", day:"numeric"});
+    const logs = getLogs().filter(log => sameLocalDay(log.timestamp, selectedCalendarDate)).sort((a,b) => new Date(a.timestamp)-new Date(b.timestamp));
+    const container = $("#selectedDayLogs");
+    if(!logs.length){
+      container.innerHTML = '<div class="empty">Nothing logged on this day.</div>';
+    }else{
+      container.innerHTML = logs.map(log => `
+        <div class="day-log">
+          <div class="log-time">${formatTime(log.timestamp)}</div>
+          <div><div class="log-title">${log.emoji || "✨"} ${escapeHtml(log.label)}</div>${log.meta ? `<div class="log-meta">${escapeHtml(log.meta)}</div>` : ""}</div>
+          <button class="delete past-delete" data-id="${log.id}" aria-label="Delete entry">×</button>
+        </div>`).join("");
+      $$(".past-delete").forEach(btn => btn.addEventListener("click", () => {
+        saveLogs(getLogs().filter(log => log.id !== btn.dataset.id));
+        renderInsights(); renderTimeline();
+      }));
+    }
+  }
+
   function renderActivityCalendar(){
     const container = $("#activityCalendar");
     const logs = getLogs();
-    const activeDates = new Set(logs.map(log => {
-      const d = new Date(log.timestamp);
-      return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const counts = {};
+    logs.forEach(log => { const key=localDateKey(new Date(log.timestamp)); counts[key]=(counts[key]||0)+1; });
+
+    const year = calendarCursor.getFullYear();
+    const month = calendarCursor.getMonth();
+    $("#calendarTitle").textContent = calendarCursor.toLocaleDateString([], {month:"long", year:"numeric"});
+    const first = new Date(year,month,1);
+    const lastDay = new Date(year,month+1,0).getDate();
+    const today = new Date(); today.setHours(0,0,0,0);
+    const cells=[];
+    for(let i=0;i<first.getDay();i++) cells.push('<div class="calendar-cell" style="visibility:hidden"></div>');
+    for(let day=1;day<=lastDay;day++){
+      const d=new Date(year,month,day);
+      const key=localDateKey(d);
+      const classes=["calendar-cell",counts[key]?"has-log":"",d.getTime()===today.getTime()?"today":"",d.getTime()===selectedCalendarDate.getTime()?"selected":""].filter(Boolean).join(" ");
+      cells.push(`<button class="${classes}" data-date="${key}"><span>${day}</span>${counts[key]?'<span class="calendar-dot"></span>':''}</button>`);
+    }
+    container.innerHTML=cells.join("");
+    $$("#activityCalendar [data-date]").forEach(btn => btn.addEventListener("click",()=>{
+      const [y,m,d]=btn.dataset.date.split("-").map(Number);
+      selectedCalendarDate=new Date(y,m-1,d);
+      renderActivityCalendar();
+      renderSelectedDay();
     }));
-
-    const today = new Date();
-    today.setHours(0,0,0,0);
-    const start = new Date(today);
-    start.setDate(today.getDate() - 29);
-
-    const leading = start.getDay();
-    const cells = [];
-
-    for(let i=0;i<leading;i++){
-      cells.push('<div class="calendar-cell" style="visibility:hidden"></div>');
-    }
-
-    for(let i=0;i<30;i++){
-      const d = new Date(start);
-      d.setDate(start.getDate()+i);
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      const classes = [
-        "calendar-cell",
-        activeDates.has(key) ? "has-log" : "",
-        d.getTime() === today.getTime() ? "today" : ""
-      ].filter(Boolean).join(" ");
-      cells.push(`<div class="${classes}" title="${d.toLocaleDateString()}">${d.getDate()}</div>`);
-    }
-
-    container.innerHTML = cells.join("");
+    $("#nextMonth").disabled = year===today.getFullYear() && month===today.getMonth();
+    renderSelectedDay();
   }
 
   function renderInsights(){
@@ -876,6 +963,35 @@
     renderBars("skinInsights", skinCounts);
     renderActivityCalendar();
   }
+
+  $("#prevMonth").addEventListener("click", () => { calendarCursor.setMonth(calendarCursor.getMonth()-1); renderActivityCalendar(); });
+  $("#nextMonth").addEventListener("click", () => {
+    const next=new Date(calendarCursor); next.setMonth(next.getMonth()+1);
+    const now=new Date();
+    if(next <= new Date(now.getFullYear(),now.getMonth(),1)){ calendarCursor=next; renderActivityCalendar(); }
+  });
+
+  $("#addPastLog").addEventListener("click", () => {
+    const label=$("#pastLogType").value;
+    const time=$("#pastLogTime").value || "12:00";
+    const [hours,minutes]=time.split(":").map(Number);
+    const stamp=new Date(selectedCalendarDate); stamp.setHours(hours,minutes,0,0);
+    const today=new Date();
+    if(stamp > today){ showToast("Future logs are not allowed"); return; }
+    let meta="";
+    const mins=$("#pastLogMinutes").value.trim();
+    const note=$("#pastLogNote").value.trim();
+    if(MOVEMENT_LABELS.includes(label) && mins) meta=`${mins} min`;
+    if(label === "Note"){
+      if(!note){ showToast("Write a note first"); return; }
+      meta=note;
+    }else if(note){ meta = meta ? `${meta} · ${note}` : note; }
+    const logs=getLogs();
+    logs.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),label,emoji:emojiForLabel(label),meta,timestamp:stamp.toISOString()});
+    saveLogs(logs);
+    $("#pastLogMinutes").value=""; $("#pastLogNote").value="";
+    showToast("Past log added"); renderTimeline(); renderInsights();
+  });
 
   $$(".range-btn").forEach(btn => {
     btn.addEventListener("click", () => {
